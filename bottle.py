@@ -2721,6 +2721,17 @@ def _rangeiter(fp, offset, limit, bufsize=1024 * 1024):
         limit -= len(part)
         yield part
 
+def _should_add_charset(mimetype, charset):
+    """Check whether a charset should be added to a MIME type."""
+    return (
+        charset
+        and mimetype
+        and 'charset=' not in mimetype
+        and (
+            mimetype[:5] == 'text/'
+            or mimetype == 'application/javascript'
+        )
+    )
 
 def static_file(filename, root,
                 mimetype=True,
@@ -2780,8 +2791,7 @@ def static_file(filename, root,
         elif encoding:  # e.g. bzip2 -> application/x-bzip2
             mimetype = 'application/x-' + encoding
 
-    if charset and mimetype and 'charset=' not in mimetype \
-       and (mimetype[:5] == 'text/' or mimetype == 'application/javascript'):
+    if _should_add_charset(mimetype, charset):
         mimetype += '; charset=%s' % charset
 
     if mimetype:
