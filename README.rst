@@ -63,6 +63,46 @@ Download and Install
 
 Install the latest stable release with ``pip install bottle`` or download `bottle.py`__ (unstable) into your project directory. There are no hard dependencies other than the Python standard library.
 
+Development Setup 
+-----------------
+
+Requires Python 3.9 or later and pip. 
+
+Create and activate a virtual environemnt: 
+Windows (PowerShell):
+.. code-block:: console 
+    python -m venv venv
+    .\venv\Scripts\Activate.ps1
+
+Linux / macOS:
+.. code-block:: console
+    python -m venv .venv
+    source .venv/bin/activate
+
+Install the project and its development dependencies: 
+
+.. code-block:: console
+    python -m pip install --upgrade pip
+    python -m pip install -e ".[dev]"
+
+Running Tests
+-------------
+
+Run the complete test suite from the project root directory:
+
+.. code-block:: console
+    python -m pytest
+
+Building the Package
+--------------------
+
+Build the project distribution: 
+
+.. code-block:: console
+    python -m build
+
+The generated distribution files will be located in the `dist` directory.
+
 License
 -------
 
