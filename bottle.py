@@ -3819,6 +3819,36 @@ def load_app(target):
 
 _debug = debug
 
+def _run_reloader(interval):
+    """start and monitor the reloader child process"""
+    import subprocess
+
+    fd, lockfile = tempfile.mkstemp(prefix='bottle.', suffix='.lock')
+    environ = os.environ.copy()
+    environ['BOTTLE_CHILD'] = 'true'
+    environ['BOTTLE_LOCKFILE'] = lockfile
+    args = [sys.executable] + sys.argv
+
+    if getattr(sys.modules.get('__main__'), '__package__', None):
+        args[1:1] = ["-m", sys.modules['__main__'].__package__]
+
+    try:
+        os.close(fd)
+        while os.path.exists(lockfile):
+            p = subprocess.Popen(args, env=environ)
+            while p.poll() is None:
+                os.utime(lockfile, None)
+                time.sleep(interval)
+
+            if p.returncode == 3:
+                continue
+
+            sys.exit(p.returncode)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        if os.path.exists(lockfile):
+            os.unlink(lockfile)
 
 def run(app=None,
         server='wsgiref',
@@ -3848,32 +3878,7 @@ def run(app=None,
      """
     if NORUN: return
     if reloader and not os.environ.get('BOTTLE_CHILD'):
-        import subprocess
-        fd, lockfile = tempfile.mkstemp(prefix='bottle.', suffix='.lock')
-        environ = os.environ.copy()
-        environ['BOTTLE_CHILD'] = 'true'
-        environ['BOTTLE_LOCKFILE'] = lockfile
-        args = [sys.executable] + sys.argv
-        # If a package was loaded with `python -m`, then `sys.argv` needs to be
-        # restored to the original value, or imports might break. See #1336
-        if getattr(sys.modules.get('__main__'), '__package__', None):
-            args[1:1] = ["-m", sys.modules['__main__'].__package__]
-
-        try:
-            os.close(fd)  # We never write to this file
-            while os.path.exists(lockfile):
-                p = subprocess.Popen(args, env=environ)
-                while p.poll() is None:
-                    os.utime(lockfile, None)  # Tell child we are still alive
-                    time.sleep(interval)
-                if p.returncode == 3:  # Child wants to be restarted
-                    continue
-                sys.exit(p.returncode)
-        except KeyboardInterrupt:
-            pass
-        finally:
-            if os.path.exists(lockfile):
-                os.unlink(lockfile)
+        _run_reloader(interval)
         return
 
     try:
