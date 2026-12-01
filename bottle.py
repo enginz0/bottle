@@ -3830,20 +3830,20 @@ def _run_reloader(interval):
     args = [sys.executable] + sys.argv
 
     if getattr(sys.modules.get('__main__'), '__package__', None):
-        args[1:1] = ["-m", sys.modules['__main__'].__package__]
+        args[1:] = ["-m", sys.modules['__main__'].__package__]
 
     try:
         os.close(fd)
         while os.path.exists(lockfile):
-            p = subprocess.Popen(args, env=environ)
-            while p.poll() is None:
+            child_process = subprocess.Popen(args, env=environ)
+            while child_process.poll() is None:
                 os.utime(lockfile, None)
                 time.sleep(interval)
 
-            if p.returncode == 3:
+            if child_process.returncode == 3:
                 continue
 
-            sys.exit(p.returncode)
+            sys.exit(child_process.returncode)
     except KeyboardInterrupt:
         pass
     finally:
